@@ -114,27 +114,6 @@ Plain citations, so each one can be found and checked:
 - Central Bank of Egypt, Egyptian FIU page: EMLCU under Law No. 80 of 2002
 - Capgemini KYC and AML Benchmark Study 2022, the 92% false positive figure
 
-## The stack
-
-Built on the toolchain fintech AI teams are hiring for now, not on a minimal-dependency ideal.
-
-| Layer | What it is | Where |
-|---|---|---|
-| Language | Python 3.11 / 3.12, `pyproject.toml`, uv or pip | `pyproject.toml` |
-| Agent framework | **Google ADK 2.x**: `SequentialAgent` over two `LlmAgent`s, `FunctionTool`s, `before_tool` / `after_model` callbacks, session state via `output_key` | `aml_triage/agents/` |
-| Models | **Gemini 2.5 Flash** through ADK's model layer, plus a `BaseLlm` implementation so the same agents run offline with no key | `aml_triage/agents/local_models.py` |
-| Tool protocol | **MCP** server exposing the seven case tools to any MCP client | `mcp_server.py` |
-| Schemas | **Pydantic v2** (ADK's type system) plus a closed-set validator on the decision | `aml_triage/guardrails.py` |
-| Data | SQLite (stdlib `sqlite3`): KYC, transactions, watchlist, prior cases, alerts, labels | `aml_triage/store.py` |
-| UI | **Streamlit** reviewer console: queue, decision, guardrail results, audit trail | `app/streamlit_app.py` |
-| CI | **GitHub Actions** matrix on 3.11 and 3.12: pytest, the eval, audit verification, the MCP tool list | `.github/workflows/ci.yml` |
-| Observability | ADK's OpenTelemetry tracing plus an append-only hash-chained audit log per case | `aml_triage/audit.py` |
-| Tests | **pytest**, 37 tests, offline | `tests/` |
-
-The domain core (`features`, `rules`, `policy`, `store`, `decision`) has no framework imports. ADK
-owns orchestration; if the team moves to LangGraph or Vertex AI Agent Engine, the core moves with
-it unchanged.
-
 ## Running it with no API key
 
 A reviewer who clones this and has no Gemini key must still see something real, so the model layer
