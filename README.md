@@ -133,34 +133,7 @@ limit: the committed numbers measure the pipeline and the guardrails, not Gemini
 
 ## Architecture
 
-```mermaid
-flowchart TD
-    Q[(Alert queue<br/>6 rules over 13k transactions)] --> P
-
-    subgraph P[ADK SequentialAgent]
-        direction TB
-        I[investigator<br/>LlmAgent with 7 tools]
-        A[adjudicator<br/>LlmAgent, no tools]
-        I -->|case file via output_key| A
-    end
-
-    I --> T[Tool layer<br/>budget 8, masked ids]
-    T --> D[(SQLite)]
-    T -.->|every call| L[(Hash-chained<br/>audit log)]
-
-    A --> G{Guardrails, as ADK callbacks}
-    G -->|schema| G1[closed set of decisions]
-    G -->|evidence| G2[cited ids must exist]
-    G -->|numbers| G3[figures must come from a tool]
-    G -->|hard rules| G4[sanctions forces escalate_sar]
-    G -->|failure| G5[fail closed to escalate_edd]
-    G --> R[Decision + narrative]
-    R --> H[Human reviewer]
-```
-
-Splitting the two agents is the main structural control: the agent that gathers evidence cannot
-decide, and the agent that decides cannot call a tool. A model that wants to cite a transaction it
-never fetched has nowhere to get it.
+![Architecture](docs/architecture.png)
 
 ## The guardrails, as ADK callbacks
 
@@ -320,6 +293,7 @@ mcp_server.py                  the same tools over MCP
 app/streamlit_app.py           reviewer console
 evals/run_eval.py              baselines, metrics, per-typology recall
 tests/                         37 offline tests
+docs/architecture.png          the design, rendered by docs/make_architecture.py
 docs/sample_cases.md           two cases, generated, not hand-written
 ```
 
