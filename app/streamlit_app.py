@@ -25,71 +25,81 @@ st.set_page_config(page_title="AML alert triage", layout="wide")
 
 
 @st.cache_resource
-def get_conn(path: str):
+def ensure_bank(path: str) -> int:
+    """Build the synthetic bank once per session if it is not on disk yet."""
     if not os.path.exists(path):
         os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
         build_database(connect(path), Policy())
-    return connect(path)
+    conn = connect(path)
+    count = conn.execute("SELECT COUNT(*) FROM alerts").fetchone()[0]
+    conn.close()
+    return count
 
 
-def queue(conn):
-    return conn.execute(
-        """SELECT a.alert_id, a.rule_id, a.severity, c.name, c.occupation, a.typology
+def queue(path: str) -> list[dict]:
+    conn = connect(path)                      # a fresh connection per run: Streamlit reruns in a worker thread
+    rows = conn.execute(
+        """SELECT a.alert_id, a.rule_id, a.severity, c.name, c.occupation
              FROM alerts a
              JOIN accounts ac ON ac.account_id = a.account_id
              JOIN customers c ON c.customer_id = ac.customer_id
             ORDER BY a.alert_id"""
     ).fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
 
 
 st.title("AML alert triage")
-st.caption("ADK pipeline: investigator with tools, then an adjudicator that cannot see a tool. "
-           "Guardrails and a hash-chained audit trail around both.")
+st.caption("ADK pipeline: an investigator with tools, then an adjudicator that cannot see a tool. "
+           "Guardrail callbacks and a hash-chained audit trail around both.")
 
-conn = get_conn(DB)
-rows = queue(conn)
 model = st.sidebar.selectbox("Model", ["local", "gemini-2.5-flash"], index=0)
-st.sidebar.metric("Alerts in queue", len(rows))
+total = ensure_bank(DB)
+st.sidebar.metric("Alerts in queue", total)
 if st.sidebar.button("Rebuild synthetic bank"):
-    os.remove(DB) if os.path.exists(DB) else None
-    get_conn.clear()
+    if os.path.exists(DB):
+        os.remove(DB)
+    ensure_bank.clear()
     st.rerun()
 
-col_queue, col_case = st.columns([1, 2])
+rows = queue(DB)
+left, right = st.columns([1, 1.35], gap="large")
 
-with col_queue:
+with left:
     st.subheader("Queue")
-    labels = [f"{r['alert_id']}  {r['rule_id']}" for r in rows]
-    chosen = st.radio("Pick an alert", labels, label_visibility="collapsed")
-    st.dataframe(
-        [{"alert": r["alert_id"], "rule": r["rule_id"], "severity": r["severity"],
-          "customer": r["name"], "occupation": r["occupation"]} for r in rows[:12]],
-        height=320, use_container_width=True)
+    st.dataframe([{"alert": r["alert_id"], "rule": r["rule_id"], "severity": r["severity"]}
+                  for r in rows[:40]], height=430, hide_index=True)
 
-with col_case:
-    alert_id = chosen.split("  ")[0]
+with right:
+    alert_id = st.selectbox("Alert", [r["alert_id"] for r in rows], label_visibility="collapsed")
+    picked = next(r for r in rows if r["alert_id"] == alert_id)
     st.subheader(alert_id)
+    st.caption(f"{picked['name']} · {picked['occupation']} · rule {picked['rule_id']} · {picked['severity']} severity")
     if st.button("Triage this alert", type="primary"):
         audit = AuditLog(AUDIT)
         with st.spinner("investigator gathering evidence, adjudicator deciding"):
-            st.session_state["result"] = run_case(conn, Policy(), audit, alert_id, model=model).to_dict()
+            st.session_state["result"] = run_case(connect(DB), Policy(), audit, alert_id,
+                                                  model=model).to_dict()
 
     result = st.session_state.get("result")
     if result and result["alert_id"] == alert_id:
         c1, c2, c3 = st.columns(3)
-        c1.metric("Decision", result["decision"])
-        c2.metric("Typology", result["typology"])
-        c3.metric("Confidence", result["confidence"])
-        st.write("**Rationale**")
+        for col, label, value in ((c1, "Decision", result["decision"]),
+                                  (c2, "Typology", result["typology"]),
+                                  (c3, "Confidence", result["confidence"])):
+            with col:
+                st.caption(label)
+                st.markdown(f"**{value}**")
+        st.markdown("**Rationale**")
         st.write(result["rationale"])
-        st.write("**Case narrative**")
+        st.markdown("**Case narrative**")
         st.write(result["narrative"])
-        st.write("**Evidence**  " + ", ".join(result["evidence_ids"]))
+        st.markdown("**Evidence**  " + ", ".join(result["evidence_ids"]))
         checks = {
             "schema": result["schema_ok"], "evidence": result["evidence_ok"],
             "numbers": result["numbers_ok"], "no overrides": not result["overrides"],
         }
-        st.write("**Guardrails**  " + "  ".join(
+        st.markdown("**Guardrails**  " + "  ·  ".join(
             f"{'ok' if ok else 'flagged'}: {name}" for name, ok in checks.items()))
         if result["overrides"]:
             st.warning(", ".join(result["overrides"]))
