@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agentic-aml-triage"
+version = "0.2.0"
+description = "Agentic AML alert triage on Google ADK: an investigator with tools, an adjudicator without them, guardrail callbacks and a tamper-evident audit trail."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Reem Zekry" }]
+keywords = ["aml", "financial-crime", "google-adk", "gemini", "agents", "mcp", "fintech", "evaluation"]
+dependencies = [
+  "google-adk>=2.11,<3",
+  "mcp>=2.0,<3",
+]
+
+[project.optional-dependencies]
+ui = ["streamlit>=1.65"]
+dev = ["pytest>=8"]
+
+[project.scripts]
+aml-triage = "aml_triage.cli:main"
+
+[tool.setuptools]
+packages = ["aml_triage", "aml_triage.agents"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]

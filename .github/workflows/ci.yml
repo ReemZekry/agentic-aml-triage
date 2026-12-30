@@ -1,0 +1,32 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install
+        run: pip install -e ".[dev]"
+      - name: Unit and pipeline tests (offline, no API key)
+        run: python -m pytest -q
+      - name: Build the bank, triage the queue, verify the audit chain
+        run: |
+          python -m aml_triage build-db --db data/bank.db
+          python -m aml_triage run --db data/bank.db --limit 20 --audit audit.jsonl
+          python -m aml_triage verify-audit --audit audit.jsonl
+      - name: Evaluation harness
+        run: python -m evals.run_eval --out evals/results.json
+      - name: MCP server lists its tools
+        run: python -c "import asyncio, mcp_server; print(asyncio.run(mcp_server.server.list_tools()))"

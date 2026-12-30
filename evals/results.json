@@ -1,0 +1,99 @@
+{
+  "dataset": {
+    "customers": 180,
+    "accounts": 180,
+    "transactions": 13120,
+    "alerts": 131,
+    "suspicious_accounts": 27
+  },
+  "model": "local",
+  "alerts": 131,
+  "suspicious_alerts": 53,
+  "baselines": {
+    "escalate_everything": {
+      "tp": 53,
+      "fp": 78,
+      "tn": 0,
+      "fn": 0,
+      "precision": 0.405,
+      "recall": 1.0,
+      "f1": 0.576,
+      "false_positive_rate": 1.0,
+      "escalation_rate": 1.0,
+      "alerts_closed": 0
+    },
+    "severity_high_only": {
+      "tp": 29,
+      "fp": 58,
+      "tn": 20,
+      "fn": 24,
+      "precision": 0.333,
+      "recall": 0.547,
+      "f1": 0.414,
+      "false_positive_rate": 0.744,
+      "escalation_rate": 0.664,
+      "alerts_closed": 44
+    }
+  },
+  "agent": {
+    "tp": 50,
+    "fp": 1,
+    "tn": 77,
+    "fn": 3,
+    "precision": 0.98,
+    "recall": 0.943,
+    "f1": 0.962,
+    "false_positive_rate": 0.013,
+    "escalation_rate": 0.389,
+    "alerts_closed": 80,
+    "evidence_citation_valid_rate": 1.0,
+    "narrative_number_grounded_rate": 1.0,
+    "schema_valid_rate": 1.0,
+    "mean_tool_calls": 6.0,
+    "mean_tool_calls_per_case": 6.0,
+    "mean_latency_ms": 36.7,
+    "mean_adk_events": 14.0,
+    "hard_rule_overrides": 0,
+    "fail_closed_cases": 0
+  },
+  "recall_by_typology": {
+    "benign_explained": 0.013,
+    "dormant_burst": 1.0,
+    "high_risk_jurisdiction": 1.0,
+    "mule_pass_through": 0.812,
+    "round_tripping": 1.0,
+    "structuring": 1.0
+  },
+  "audit": {
+    "chain_verified": true,
+    "message": "1310 records verified",
+    "first_bad_record": null,
+    "records": 1310
+  },
+  "mismatches": [
+    {
+      "alert_id": "ALT0021-R-PASSTHRU-01",
+      "decision": "close_false_positive",
+      "truth": true,
+      "typology": "mule_pass_through"
+    },
+    {
+      "alert_id": "ALT0029-R-PASSTHRU-01",
+      "decision": "close_false_positive",
+      "truth": true,
+      "typology": "mule_pass_through"
+    },
+    {
+      "alert_id": "ALT0059-R-GEO-01",
+      "decision": "escalate_edd",
+      "truth": false,
+      "typology": "benign_explained"
+    },
+    {
+      "alert_id": "ALT0129-R-PASSTHRU-01",
+      "decision": "close_false_positive",
+      "truth": true,
+      "typology": "mule_pass_through"
+    }
+  ]
+}
